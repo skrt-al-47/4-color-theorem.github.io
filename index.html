@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+<meta charset="UTF-8">
+<title>Brazil States Map</title>
+
+<style>
+
+body {
+  font-family: Arial;
+  text-align: center;
+}
+
+h1 {
+  font-size: 32px;
+  margin-top: 20px;
+}
+
+#map-title {
+  font-size: 24px;
+  margin-top: 10px;
+}
+
+/* SUBTITLE */
+.subtitle {
+  font-size: 16px;
+  color: #555;
+  margin-top: -5px;
+  font-weight: normal;
+}
+
+/* TOP CONTROLS */
+#top-controls {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* SELECT + BUTTONS SAME HEIGHT */
+#top-controls select,
+#top-controls button,
+#controls button {
+  height: 45px;
+  box-sizing: border-box;
+}
+
+/* SELECT STYLE */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  font-size: 16px;
+  padding: 0 40px 0 15px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background: white;
+  cursor: pointer;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 40px;
+}
+
+/* BUTTONS */
+.control-btn {
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reset {
+  background: #888;
+}
+
+/* MAP */
+#map {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+#map svg {
+  width: 75%;
+  max-width: 580px;
+  height: auto;
+}
+
+#map svg path {
+  fill: white;
+  stroke: black;
+  stroke-width: 1;
+  cursor: pointer;
+  transition: 0.2s;
+  pointer-events: all;
+}
+
+#map svg path:hover {
+  opacity: 0.8;
+}
+
+/* CORRECTION BUTTON */
+#controls {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#checkBtn {
+  background: #017a05;
+}
+
+/* POPUP */
+#messageBox {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  border: 2px solid black;
+  border-radius: 12px;
+  padding: 25px;
+  z-index: 1000;
+  min-width: 320px;
+  text-align: center;
+}
+
+#messageText img {
+  max-width: 200px;
+  margin-top: 10px;
+}
+
+.popup-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>FOUR COLOR THEOREM</h1>
+
+<h2 id="map-title">Complete the Brazil map by using 4 colors :</h2>
+
+<h3 class="subtitle">
+(Brazil is composed of 26 states and 1 Federal District)
+</h3>
+
+<div id="top-controls">
+
+  <button id="resetBtn" class="control-btn reset">Reset</button>
+
+  <select id="color">
+
+    <option value="#6495ED">Blue</option>
+    <option value="#8FBC8F">Green</option>
+    <option value="#FFEB99">Yellow</option>
+    <option value="#FAA400">Orange</option>
+    <option value="#FF6347">Red (first try only with 4 colors)</option>
+    <option value="#9370DB">Purple (first try only with 4 colors)</option>
+
+  </select>
+
+</div>
+
+<div id="map"></div>
+
+<div id="controls">
+  <button id="checkBtn" class="control-btn">Correction</button>
+</div>
+
+<!-- POPUP -->
+<div id="messageBox">
+  <div id="messageText"></div>
+  <div class="popup-buttons" id="popupButtons"></div>
+</div>
+
+<script>
+
+/* =========================
+   ADJACENCY
+========================= */
+const adjacency = {
+  AC: ["AM", "RO"],
+  AL: ["SE", "BA", "PE"],
+  AP: ["PA"],
+  AM: ["AC", "RO", "MT", "PA", "RR"],
+  BA: ["SE", "AL", "PE", "PI", "TO", "GO", "MG", "ES"],
+  CE: ["RN", "PB", "PE", "PI"],
+  DF: ["GO"],
+  ES: ["BA", "MG", "RJ"],
+  GO: ["MT", "MS", "MG", "BA", "TO", "DF"],
+  MA: ["PA", "TO", "PI"],
+  MG: ["BA", "GO", "MS", "SP", "RJ", "ES"],
+  MS: ["MT", "GO", "MG", "SP", "PR"],
+  MT: ["RO", "AM", "PA", "TO", "GO", "MS"],
+  PA: ["AP", "AM", "RR", "MT", "TO", "MA"],
+  PB: ["RN", "CE", "PE"],
+  PE: ["PB", "CE", "PI", "BA", "AL"],
+  PI: ["MA", "TO", "BA", "PE", "CE"],
+  PR: ["MS", "SP", "SC"],
+  RJ: ["ES", "MG", "SP"],
+  RN: ["CE", "PB"],
+  RO: ["AC", "AM", "MT"],
+  RR: ["AM", "PA"],
+  RS: ["SC"],
+  SC: ["PR", "RS"],
+  SE: ["AL", "BA"],
+  SP: ["RJ", "MG", "MS", "PR"],
+  TO: ["PA", "MA", "PI", "BA", "GO", "MT"]
+};
+
+/* =========================
+   LOAD MAP
+========================= */
+fetch("brazil.svg")
+.then(r => r.text())
+.then(svg => {
+
+  document.getElementById("map").innerHTML = svg;
+
+  const colorPicker = document.getElementById("color");
+
+  requestAnimationFrame(() => {
+
+    const states = document.querySelectorAll("#map svg path");
+
+    states.forEach(state => {
+
+      state.addEventListener("click", () => {
+
+        const newColor = colorPicker.value;
+        const current = state.dataset.color || "";
+
+        if (!current) {
+          state.style.fill = newColor;
+          state.dataset.color = newColor;
+          return;
+        }
+
+        if (current === newColor) {
+          state.style.fill = "white";
+          state.dataset.color = "";
+          return;
+        }
+
+        state.style.fill = newColor;
+        state.dataset.color = newColor;
+      });
+
+    });
+
+    /* RESET */
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.querySelectorAll("#map svg path").forEach(state => {
+        state.style.fill = "white";
+        state.dataset.color = "";
+      });
+    });
+
+    /* CORRECTION */
+    document.getElementById("checkBtn").addEventListener("click", () => {
+
+      showMessage(
+        "",
+        ["OK"],
+        "img1.png",
+        "img2.png"
+      );
+
+    });
+
+  });
+
+});
+
+/* =========================
+   POPUP WITH IMAGE
+========================= */
+function showMessage(text, buttons, img1 = null, img2 = null) {
+
+  const box = document.getElementById("messageBox");
+  const txt = document.getElementById("messageText");
+  const btnBox = document.getElementById("popupButtons");
+
+  txt.innerHTML = "";
+
+  if (img1 && img2) {
+    txt.innerHTML += `<h3>Two examples of correct coloring</h3>`;
+  } else {
+    txt.innerHTML += `<p>${text}</p>`;
+  }
+
+  if (img1) {
+    txt.innerHTML += `<img src="${img1}" style="max-width:180px;margin:10px;">`;
+  }
+
+  if (img2) {
+    txt.innerHTML += `<img src="${img2}" style="max-width:180px;margin:10px;">`;
+  }
+
+  btnBox.innerHTML = "";
+
+  buttons.forEach(label => {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    btn.onclick = () => box.style.display = "none";
+    btnBox.appendChild(btn);
+  });
+
+  box.style.display = "block";
+}
+
+</script>
+
+</body>
+</html>
